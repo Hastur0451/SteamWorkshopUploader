@@ -1,0 +1,76 @@
+name: Release Windows Single-File EXEs
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Restore solution
+        run: dotnet restore SteamWorkshopUploader.sln
+
+      - name: Publish standalone GUI (SteamWorkshopUploader.exe)
+        run: >
+          dotnet publish src/SteamWorkshopUploader/SteamWorkshopUploader.csproj
+          -c Release -r win-x64 --self-contained true --no-restore
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:DebugType=none
+          -p:DebugSymbols=false
+          -o release_stage
+
+      - name: Publish standalone CLI & MCP server (swu.exe)
+        run: >
+          dotnet publish src/SteamWorkshopUploader.Cli/SteamWorkshopUploader.Cli.csproj
+          -c Release -r win-x64 --self-contained true --no-restore
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:DebugType=none
+          -p:DebugSymbols=false
+          -o release_stage
+
+      - name: Bundle docs and AI skill
+        shell: pwsh
+        run: |
+          Copy-Item README.md, LICENSE -Destination release_stage/
+          New-Item -ItemType Directory -Force -Path release_stage/skills/steam-workshop-uploader | Out-Null
+          Copy-Item skills/steam-workshop-uploader/SKILL.md -Destination release_stage/skills/steam-workshop-uploader/
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $tag = "${{ github.ref_name }}"
+          if ([string]::IsNullOrWhiteSpace($tag)) { $tag = "manual" }
+          Compress-Archive -Path release_stage/* -DestinationPath "dist/SteamWorkshopUploader-$tag-win-x64.zip" -Force
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SteamWorkshopUploader-win-x64
+          path: |
+            dist/*.zip
+            release_stage/SteamWorkshopUploader.exe
+            release_stage/swu.exe
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/SteamWorkshopUploader-${{ github.ref_name }}-win-x64.zip
+            release_stage/SteamWorkshopUploader.exe
+            release_stage/swu.exe

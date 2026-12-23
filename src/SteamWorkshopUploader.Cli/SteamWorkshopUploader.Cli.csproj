@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>swu</AssemblyName>
+    <RootNamespace>SteamWorkshopUploader.Cli</RootNamespace>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <Version>1.1.0</Version>
+    <Description>Headless CLI and MCP server for Steam Workshop Uploader, enabling AI agents and scripts to inspect, upload, and update Steam Workshop mods.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SteamWorkshopUploader.Core\SteamWorkshopUploader.Core.csproj" />
+  </ItemGroup>
+
+</Project>
