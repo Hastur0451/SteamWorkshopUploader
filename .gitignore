@@ -1,0 +1,11 @@
+bin/
+obj/
+publish/
+.vs/
+*.user
+*.suo
+steam_appid.txt
+uploader_settings.json
+*.log
+.DS_Store
+Thumbs.db
