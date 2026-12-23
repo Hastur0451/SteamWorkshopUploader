@@ -22,13 +22,10 @@ jobs:
         with:
           dotnet-version: "9.0.x"
 
-      - name: Restore solution
-        run: dotnet restore SteamWorkshopUploader.sln
-
       - name: Publish standalone GUI (SteamWorkshopUploader.exe)
         run: >
           dotnet publish src/SteamWorkshopUploader/SteamWorkshopUploader.csproj
-          -c Release -r win-x64 --self-contained true --no-restore
+          -c Release -r win-x64 --self-contained true
           -p:PublishSingleFile=true
           -p:IncludeNativeLibrariesForSelfExtract=true
           -p:DebugType=none
@@ -38,7 +35,7 @@ jobs:
       - name: Publish standalone CLI & MCP server (swu.exe)
         run: >
           dotnet publish src/SteamWorkshopUploader.Cli/SteamWorkshopUploader.Cli.csproj
-          -c Release -r win-x64 --self-contained true --no-restore
+          -c Release -r win-x64 --self-contained true
           -p:PublishSingleFile=true
           -p:IncludeNativeLibrariesForSelfExtract=true
           -p:DebugType=none
@@ -48,6 +45,9 @@ jobs:
       - name: Bundle docs and AI skill
         shell: pwsh
         run: |
+          foreach ($exe in @("release_stage/SteamWorkshopUploader.exe", "release_stage/swu.exe")) {
+            if (-not (Test-Path $exe)) { throw "Missing expected executable: $exe" }
+          }
           Copy-Item README.md, LICENSE -Destination release_stage/
           New-Item -ItemType Directory -Force -Path release_stage/skills/steam-workshop-uploader | Out-Null
           Copy-Item skills/steam-workshop-uploader/SKILL.md -Destination release_stage/skills/steam-workshop-uploader/
